@@ -148,8 +148,9 @@ export const castQuestion = async ({
       chainId,
       choices,
       signer,
-      cspSignature: signed.signature,
-      cspWeight: signed.weight,
+      // The whole sign result: its proof type depends on the question's census
+      // origin, and the SDK refuses a vote without it.
+      csp: signed,
       ...(question.secretUntilTheEnd
         ? { encryptionKeys: question.encryptionKeys }
         : {})

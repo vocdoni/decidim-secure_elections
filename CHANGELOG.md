@@ -84,6 +84,9 @@ All notable changes to this module are documented here. The format follows
 
 ### Changed
 
+- The booth votes with the whole CSP sign result (`csp`), so each question's
+  proof type follows its census origin, including the per-election CSP
+  origins (vocdoni/saas-backend#769).
 - **Security tab redesigned to the Decidim 2026 design** (Decidim Design
   System): one card with a collapsible "How do you want to run this vote?"
   header, two option cards with plain bullet points and a "Best for" footer
