@@ -2,8 +2,11 @@
 
 import { castQuestion } from "src/decidim/elections/vocdoni/voter/cast";
 
+const CSP_PROOF_TYPES_MOCK = ["ECDSA", "ECDSA_PIDSALTED", "ECDSA_BLIND", "ECDSA_BLIND_PIDSALTED"];
+
 jest.mock("@vocdoni/api-voting", () => ({
-  EphemeralSigner: jest.fn(() => ({ address: "0xabc" }))
+  EphemeralSigner: jest.fn(() => ({ address: "0xabc" })),
+  CSP_PROOF_TYPES: CSP_PROOF_TYPES_MOCK
 }));
 
 jest.mock("src/decidim/elections/vocdoni/voter/ballot", () => ({
@@ -49,5 +52,11 @@ describe("castQuestion", () => {
       csp: signed
     }));
     expect(votingClient.vote.mock.calls[0][0]).not.toHaveProperty("cspSignature");
+
+    // saas-backend gates V3 sign calls on proofTypes; it must always be declared.
+    expect(client.processes.sign).toHaveBeenCalledWith(
+      "p1",
+      expect.objectContaining({ proofTypes: CSP_PROOF_TYPES_MOCK })
+    );
   });
 });
