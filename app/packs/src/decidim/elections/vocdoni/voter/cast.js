@@ -1,4 +1,4 @@
-import { EphemeralSigner } from "@vocdoni/api-voting";
+import { EphemeralSigner, CSP_PROOF_TYPES } from "@vocdoni/api-voting";
 import { encodeChoices } from "src/decidim/elections/vocdoni/voter/ballot";
 import { VoteError, ErrorCode, toVoteError } from "src/decidim/elections/vocdoni/voter/errors";
 
@@ -132,7 +132,9 @@ export const castQuestion = async ({
       authToken,
       // ARCHITECTURE §1: the QUESTION's upstreamId, never the process id.
       electionId: upstreamId,
-      payload: signer.address
+      payload: signer.address,
+      // saas-backend gates V3 sign calls on the declared proof types.
+      proofTypes: CSP_PROOF_TYPES
     });
   } catch (error) {
     throw toVoteError(error, ErrorCode.SIGN_REJECTED);
@@ -148,8 +150,9 @@ export const castQuestion = async ({
       chainId,
       choices,
       signer,
-      cspSignature: signed.signature,
-      cspWeight: signed.weight,
+      // The whole sign result: its proof type depends on the question's census
+      // origin, and the SDK refuses a vote without it.
+      csp: signed,
       ...(question.secretUntilTheEnd
         ? { encryptionKeys: question.encryptionKeys }
         : {})
