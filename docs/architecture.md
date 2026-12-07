@@ -161,8 +161,8 @@ fallback.
 
 | Key | Value |
 |---|---|
-| API base | one of `saas-api.vocdoni.net`, `saas-api-stg.vocdoni.net`, `saas-api-dev.vocdoni.net` |
-| Explorer | derived: `explorer.vote`, `stg.explorer.vote`, `dev.explorer.vote` |
+| API base | one of `saas-api.vocdoni.net`, `saas-api-stg.vocdoni.net`, `saas-api-dev.vocdoni.net`, `saas-api-try.vocdoni.net` |
+| Explorer | derived: `explorer.vote`, `stg.explorer.vote`, `dev.explorer.vote`, `try.explorer.vote` |
 | `orgAddress` | `0x…` — one per integrator, from `organizations.create_managed` |
 | `chainId` | e.g. `vocdoni/LTS/1.2` (read from the process, not `/info`) |
 | Auto member group | every organization gets an "All members" group on creation |

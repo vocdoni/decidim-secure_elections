@@ -47,6 +47,7 @@ describe("the API base URL", () => {
   // a unit test or a tool — only the bases this build knows are allowed.
   it("falls back to the known bases when it has no origin of its own", () => {
     expect(sanitizeApiUrl("https://saas-api-stg.vocdoni.net")).toBe("https://saas-api-stg.vocdoni.net");
+    expect(sanitizeApiUrl("https://saas-api-try.vocdoni.net")).toBe("https://saas-api-try.vocdoni.net");
     expect(sanitizeApiUrl("https://decidim.example.org/api")).toBeNull();
   });
 });
