@@ -1,3 +1,5 @@
+import { withWait } from "src/decidim/elections/vocdoni/voter/wait_text";
+
 /**
  * Text helpers shared by the client-side booth adapter and its panels.
  */
@@ -25,7 +27,7 @@ export const message = (i18n, error) => {
   const code = error && error.code;
 
   if (code && errors[code]) {
-    return interpolate(errors[code], error.details || {});
+    return interpolate(errors[code], withWait(i18n, error.details));
   }
 
   return errors.unknown || String(error && error.message);

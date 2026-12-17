@@ -65,14 +65,18 @@ en:
               retry: Try again
               title: Something went wrong
             errors:
-              auth_cooldown: "Too many attempts. Please wait %{seconds} seconds and try again."
+              auth_cooldown: "Too many attempts. Please wait %{wait} and try again."
+              auth_rate_limited: "Too many attempts. Please try again in %{wait}."
               auth_rejected: We could not verify those details. Check them and try again.
               ballot_unsupported: This question uses a ballot format this page does not understand. Please contact the organisers.
               keys_unavailable: This question is encrypted until the end and its encryption keys are not published yet. Your vote was not cast — please try again in a few minutes.
               network: We could not reach the voting network. Check your connection and try again.
               otp_expired: That code is no longer usable. Please identify yourself again to get a new one.
-              otp_rejected: That code does not match. Check it and enter it again, or ask for a new one.
-              otp_resend_failed: We could not send you a new code. Please wait a moment and try again.
+              otp_locked: Too many wrong codes. Please identify yourself again to get a new one.
+              otp_rejected: That code is not correct. Check the digits and enter it again.
+              otp_resend_failed: We could not send your code again. Please wait a moment and try again.
+              otp_resend_limit: We cannot send this code again. The one you have still works; to get a new one, start again.
+              otp_superseded: That code is from an earlier message and has expired. Use the code in the latest one.
               process_unavailable: This election could not be loaded from the voting network right now.
               relay_rejected: The voting network rejected this vote. It has not been counted.
               relay_unconfirmed: We lost contact while your vote was being sent. It may still have been counted — do not vote again until you have checked.
@@ -89,12 +93,14 @@ en:
               hint: You can paste the code straight from the message.
               label: One-time code
               required: Enter the code we sent you.
-              resend: Send me a new code
-              resend_ready: You can now ask for a new code.
-              resend_wait: "You can ask for a new code in %{seconds} seconds."
-              resent: A new code is on its way.
+              resend: Send my code again
+              resend_ready: You can now ask for your code again.
+              resend_wait: "You can ask for it again in %{wait}."
+              resent: We have sent your code again.
               restart: Start again
               restart_body: Used the wrong address or number?
+              restart_needed: This code can no longer be used. Press “Start again” to get a new one.
+              restart_wait: "Start again in %{wait}"
               submit: Confirm
               title: Confirm the code we sent you
             page_title: Vote
@@ -160,3 +166,13 @@ en:
               max_choices: "Pick at most %{max} options."
               min_choices: "Pick at least %{min} options."
               required: Pick one option to continue.
+            wait:
+              hours:
+                one: "1 hour"
+                other: "%{count} hours"
+              minutes:
+                one: "1 minute"
+                other: "%{count} minutes"
+              seconds:
+                one: "1 second"
+                other: "%{count} seconds"

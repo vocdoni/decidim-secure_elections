@@ -84,7 +84,7 @@ module Decidim
                 choices: question.response_options.order(:id).each_with_index.to_h { |option, idx| [option.id.to_s, idx] }
               }
             end,
-            i18n: I18n.t("decidim.elections.vocdoni.votes.page").slice(:status, :errors, :otp, :blocked, :receipt).merge(
+            i18n: I18n.t("decidim.elections.vocdoni.votes.page").slice(:status, :errors, :otp, :wait, :blocked, :receipt).merge(
               not_ready: I18n.t("decidim.elections.vocdoni.booth.launcher.not_ready",
                                 default: "This election is not yet ready to accept votes on the blockchain. Please try again in a few moments.")
             )

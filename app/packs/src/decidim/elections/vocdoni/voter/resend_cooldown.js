@@ -1,7 +1,8 @@
 import { interpolate, setDisabled, setText, toggle } from "src/decidim/elections/vocdoni/voter/dom";
+import { waitText } from "src/decidim/elections/vocdoni/voter/wait_text";
 
 /**
- * The "send me a new code" cooldown.
+ * The "send my code again" cooldown.
  *
  * Three things have to say the same thing at every instant, or the screen lies
  * to the voter at the most anxious moment of the flow:
@@ -12,7 +13,7 @@ import { interpolate, setDisabled, setText, toggle } from "src/decidim/elections
  *                greyed-out control that still works teaches the voter that
  *                greyed-out means nothing, and lets a code be requested as fast
  *                as the button can be clicked.
- *   the line     "You can ask for a new code in N seconds", counted down once a
+ *   the line     "You can ask for it again in N seconds", counted down once a
  *                second — and removed entirely when the wait is over, rather
  *                than replaced by a second sentence about a button that is now
  *                simply available.
@@ -26,8 +27,22 @@ import { interpolate, setDisabled, setText, toggle } from "src/decidim/elections
  * countdown and the click handler each owned half of the state.
  */
 
-/** How long the voting page refuses to ask for another code. */
-export const RESEND_COOLDOWN_MS = 30000;
+/**
+ * The CSP's default wait between two sends of a code, used when its answer carries no
+ * `coolDownTime`: an older CSP, or one with no resend left, which a click then reports.
+ */
+const RESEND_COOLDOWN_MS = 60000;
+
+/**
+ * The wait before the code can be sent again: the CSP's `coolDownTime`, or the default when
+ * it gave none.
+ *
+ * @param {number|null} [waitMs] - the CSP's wait in milliseconds, if any.
+ * @returns {number} milliseconds to wait; 0 means now.
+ */
+export const resendWaitMs = (waitMs) => (typeof waitMs === "number"
+  ? waitMs
+  : RESEND_COOLDOWN_MS);
 
 /**
  * Wires a cooldown to a button and the line that describes it.
@@ -50,7 +65,7 @@ export const createResendCooldown = ({ button, hint, i18n, ui }) => {
    * @param {boolean} isLocked - true while the button must not act.
    * @returns {void} nothing.
    */
-  const lock = (isLocked) => setDisabled(button, isLocked);
+  const setLocked = (isLocked) => setDisabled(button, isLocked);
 
   const stop = () => {
     if (timer) {
@@ -65,8 +80,8 @@ export const createResendCooldown = ({ button, hint, i18n, ui }) => {
   const remainingSeconds = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
 
   const showCountdown = (seconds) => {
-    lock(true);
-    setText(hint, interpolate(i18n.otp.resend_wait, { seconds }));
+    setLocked(true);
+    setText(hint, interpolate(i18n.otp.resend_wait, { wait: waitText(i18n, seconds * 1000) }));
     toggle(hint, true);
   };
 
@@ -77,7 +92,7 @@ export const createResendCooldown = ({ button, hint, i18n, ui }) => {
    */
   const release = () => {
     stop();
-    lock(false);
+    setLocked(false);
     setText(hint, "");
     toggle(hint, false);
   };
@@ -102,13 +117,22 @@ export const createResendCooldown = ({ button, hint, i18n, ui }) => {
    * `authStep0` sends on the way into the step, so the button cannot be hammered
    * from the moment the screen appears.
    *
-   * @param {number} [ms] - how long to wait.
+   * @param {number|null} [ms] - the CSP's wait (see {@link resendWaitMs}); 0 frees the button now.
    * @returns {void} nothing.
    */
-  const start = (ms = RESEND_COOLDOWN_MS) => {
+  const start = (ms) => {
+    const wait = resendWaitMs(ms);
+
     stop();
-    until = Date.now() + ms;
-    showCountdown(Math.ceil(ms / 1000));
+
+    if (wait <= 0) {
+      release();
+
+      return;
+    }
+
+    until = Date.now() + wait;
+    showCountdown(Math.ceil(wait / 1000));
     timer = window.setInterval(tick, 1000);
   };
 
@@ -122,6 +146,21 @@ export const createResendCooldown = ({ button, hint, i18n, ui }) => {
    * @returns {boolean} true while a code must not be asked for.
    */
   const locked = () => remainingSeconds() > 0;
+
+  /**
+   * Locks the button with no countdown, e.g. while a request is in flight; a running wait
+   * stops, so a late tick cannot free the button. `lock(false)` only unlocks it.
+   *
+   * @param {boolean} isLocked - true while the button must not act.
+   * @returns {void} nothing.
+   */
+  const lock = (isLocked) => {
+    if (isLocked) {
+      stop();
+    }
+
+    setLocked(isLocked);
+  };
 
   return { start, release, lock, locked };
 };

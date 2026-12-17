@@ -102,6 +102,17 @@ describe("a wrong one-time code", () => {
     expect(flow.verified).toBe(true);
   });
 
+  it.each([
+    [40104, ErrorCode.OTP_REJECTED],
+    [40107, ErrorCode.OTP_SUPERSEDED],
+    [40105, ErrorCode.OTP_LOCKED],
+    [40106, ErrorCode.OTP_EXPIRED]
+  ])("classifies the code step's own refusal %i", async (code, expected) => {
+    const flow = await failing(apiError({ status: 401, code, message: "refused" }));
+
+    await expect(flow.confirmOtp("000000")).rejects.toMatchObject({ code: expected });
+  });
+
   it("is told apart from a session that is simply over", async () => {
     const flow = await failing(apiError({ status: 404, code: 40029, message: "census participant not found" }));
 
@@ -139,18 +150,39 @@ describe("resending the code", () => {
 
     mockProcesses.resend.mockResolvedValue({ authToken: "tok" });
 
-    await expect(flow.resendOtp()).resolves.toEqual({ channel: "email" });
+    await expect(flow.resendOtp()).resolves.toEqual({ channel: "email", waitMs: null, noResend: false });
     expect(mockProcesses.resend).toHaveBeenCalledWith(PROCESS_ID, {
       authToken: "tok",
       email: "carol@example.org"
     });
   });
 
+  it("passes on the CSP's wait before the code can be sent again", async () => {
+    const flow = await startFlow(["email"]);
+
+    mockProcesses.authStep0.mockResolvedValue({ authToken: "tok", coolDownTime: 120000 });
+    await expect(flow.authenticate({ memberNumber: "2001" }, { contact: "carol@example.org" })).
+      resolves.toMatchObject({ waitMs: 120000 });
+
+    mockProcesses.resend.mockResolvedValue({ coolDownTime: 0 });
+    await expect(flow.resendOtp()).resolves.toMatchObject({ waitMs: 0, noResend: false });
+  });
+
+  it("reads a send without a wait as no resend left once the CSP is known to send one", async () => {
+    const flow = await startFlow(["email"]);
+
+    mockProcesses.authStep0.mockResolvedValue({ authToken: "tok", coolDownTime: 120000 });
+    await flow.authenticate({ memberNumber: "2001" }, { contact: "carol@example.org" });
+
+    mockProcesses.resend.mockResolvedValue({});
+    await expect(flow.resendOtp()).resolves.toMatchObject({ waitMs: null, noResend: true });
+  });
+
   it("uses the chosen channel when the census offers both", async () => {
     const flow = await pending(["email", "phone"], { channel: "phone", contact: "+34600000000" });
 
     mockProcesses.resend.mockResolvedValue({});
-    await expect(flow.resendOtp()).resolves.toEqual({ channel: "phone" });
+    await expect(flow.resendOtp()).resolves.toEqual({ channel: "phone", waitMs: null, noResend: false });
     expect(mockProcesses.resend).toHaveBeenCalledWith(PROCESS_ID, {
       authToken: "tok",
       phone: "+34600000000"
@@ -174,7 +206,36 @@ describe("resending the code", () => {
 
     await expect(flow.resendOtp()).rejects.toMatchObject({
       code: ErrorCode.AUTH_COOLDOWN,
-      details: { seconds: 25 }
+      details: { waitMs: 24588 }
+    });
+  });
+
+  it("sends the voter back to the start when the code to resend is dead", async () => {
+    const flow = await pending();
+
+    mockProcesses.resend.mockRejectedValue(apiError({ status: 401, code: 40106, message: "challenge code or auth token expired" }));
+
+    await expect(flow.resendOtp()).rejects.toMatchObject({ code: ErrorCode.OTP_EXPIRED });
+  });
+
+  it("says the code cannot be sent again once its resends are spent", async () => {
+    const flow = await pending();
+
+    mockProcesses.resend.mockRejectedValue(apiError({ status: 400, code: 40017, message: "resend limit reached" }));
+
+    await expect(flow.resendOtp()).rejects.toMatchObject({ code: ErrorCode.OTP_RESEND_LIMIT });
+  });
+
+  it("counts the rolling send cap down as a rate limit, not as spent resends", async () => {
+    const flow = await pending();
+
+    mockProcesses.resend.mockRejectedValue(
+      apiError({ status: 400, code: 40017, message: "too many attempts", data: { retryAfter: 80040 } })
+    );
+
+    await expect(flow.resendOtp()).rejects.toMatchObject({
+      code: ErrorCode.AUTH_RATE_LIMITED,
+      details: { waitMs: 80040000 }
     });
   });
 
@@ -205,7 +266,18 @@ describe("authStep0 rate limiting", () => {
     );
 
     await expect(flow.authenticate({ memberNumber: "2001" }, { contact: "carol@example.org" })).
-      rejects.toMatchObject({ code: ErrorCode.AUTH_COOLDOWN, details: { seconds: 25 } });
+      rejects.toMatchObject({ code: ErrorCode.AUTH_COOLDOWN, details: { waitMs: 24588 } });
+  });
+
+  it("is a rate limit with the wait when the CSP says when to retry", async () => {
+    const flow = await startFlow(["email"]);
+
+    mockProcesses.authStep0.mockRejectedValue(
+      apiError({ status: 400, code: 40017, message: "too many attempts", data: { retryAfter: 125 } })
+    );
+
+    await expect(flow.authenticate({ memberNumber: "2001" }, { contact: "carol@example.org" })).
+      rejects.toMatchObject({ code: ErrorCode.AUTH_RATE_LIMITED, details: { waitMs: 125000 } });
   });
 
   it("falls back to a rejection when the CSP gives no wait time", async () => {
