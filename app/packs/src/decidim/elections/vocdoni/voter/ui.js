@@ -1,6 +1,7 @@
 import { append, clear, el, focusElement, interpolate, qsa, setText, toggle } from "src/decidim/elections/vocdoni/voter/dom";
 import { ErrorCode, toVoteError } from "src/decidim/elections/vocdoni/voter/errors";
 import { createProgress } from "src/decidim/elections/vocdoni/voter/progress";
+import { withWait } from "src/decidim/elections/vocdoni/voter/wait_text";
 
 /**
  * The voting page's shell: the step machine and the surfaces every step shares.
@@ -121,7 +122,7 @@ export const createUi = ({ root, i18n, exitUrl = null, statusNode = null }) => {
     const messages = i18n.errors || {};
     const message = messages[voteError.code] || messages[ErrorCode.UNKNOWN] || voteError.code;
 
-    return interpolate(message, voteError.details);
+    return interpolate(message, withWait(i18n, voteError.details));
   };
 
   /**

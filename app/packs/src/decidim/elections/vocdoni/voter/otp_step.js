@@ -1,5 +1,5 @@
 import { append, el, focusElement, qsa, setDisabled, setText, toggle } from "src/decidim/elections/vocdoni/voter/dom";
-import { ErrorCode, toVoteError } from "src/decidim/elections/vocdoni/voter/errors";
+import { ErrorCode, asksToWait, needsNewCode, toVoteError } from "src/decidim/elections/vocdoni/voter/errors";
 import { CHANNELS } from "src/decidim/elections/vocdoni/voter/two_fa";
 import { createResendCooldown } from "src/decidim/elections/vocdoni/voter/resend_cooldown";
 
@@ -8,13 +8,14 @@ import { createResendCooldown } from "src/decidim/elections/vocdoni/voter/resend
  *
  * Honest states, all of them verified against staging:
  *
- *   wrong code       401/40001 "challenge code do not match" — the token
- *                    survives, so the voter retypes in place. No new code is
- *                    sent, no credential is re-entered, nothing is burnt.
- *   spent session    anything else from `authStep1` — the token is gone, so the
- *                    voter goes back to identification rather than looping.
+ *   wrong code       40104 (40001 on older backends), or 40107 for a code from
+ *                    an earlier, expired message — the token survives, so the
+ *                    voter retypes in place.
+ *   spent session    a locked (40105) or expired (40106) code, or anything else
+ *                    from `authStep1` — the voter goes back to identification.
  *   rate limited     401/40103 with `data.coolDownTime` — the CSP's own wait,
  *                    which is honoured over ours.
+ *   resends spent    `resend` answers 40017 — the code already sent still works.
  *   delivery failure `resend` refused — say so and let them try again.
  *
  * The code input is a single ordinary text field with a real `<label>`. A
@@ -107,6 +108,15 @@ export const createOtpStep = (ctx, { onVerified, onRestart }) => {
   // True while a resend is in flight; see `handleResend`.
   let resending = false;
 
+  // Starts the wait after a code is sent; with no resend left the button stays locked.
+  const afterSend = (sent) => {
+    if (sent && sent.noResend) {
+      cooldown.lock(true);
+    } else {
+      cooldown.start(sent && sent.waitMs);
+    }
+  };
+
   /**
    * Leaves the step, clearing the typed code and any pending timer.
    *
@@ -123,19 +133,32 @@ export const createOtpStep = (ctx, { onVerified, onRestart }) => {
    * which inbox to look in.
    *
    * @param {string} channel - `email` or `phone`.
+   * @param {Object} [sent] - step 0's `{ waitMs, noResend }`: when the code can be sent again.
    * @returns {void} nothing.
    */
-  const open = (channel) => {
+  const open = (channel, sent = null) => {
     qsa("[data-otp-channel]", ui.stepNodes.otp).forEach((node) => {
       toggle(node, node.dataset.otpChannel === channel);
     });
 
     close();
     // A code has just been sent by `authStep0`; the cooldown starts with it.
-    cooldown.start();
+    afterSend(sent);
     // "Checking your details…" described the step we are leaving, not this one.
     ui.clearStatus();
     ui.showStep("otp");
+  };
+
+  // Sends the voter back to step 0 when only a new code can help; true when it did.
+  const restartIfDead = (voteError) => {
+    if (!needsNewCode(voteError.code)) {
+      return false;
+    }
+
+    close();
+    onRestart(voteError);
+
+    return true;
   };
 
   const handleSubmit = async (event) => {
@@ -165,10 +188,7 @@ export const createOtpStep = (ctx, { onVerified, onRestart }) => {
 
       // A spent session cannot be retried here: identifying again is the only
       // way to get a new code, so say so instead of looping on a dead token.
-      if (voteError.code === ErrorCode.OTP_EXPIRED) {
-        close();
-        onRestart(voteError);
-
+      if (restartIfDead(voteError)) {
         return;
       }
 
@@ -205,18 +225,23 @@ export const createOtpStep = (ctx, { onVerified, onRestart }) => {
     ui.announce(i18n.status.sending_code);
 
     try {
-      await flow.resendOtp();
-      cooldown.start();
+      afterSend(await flow.resendOtp());
       ui.announce(i18n.otp.resent);
       focusElement(input);
     } catch (error) {
       const voteError = toVoteError(error, ErrorCode.OTP_RESEND_FAILED);
 
+      // A resend never brings a new code: a dead one only step 0 replaces.
+      if (restartIfDead(voteError)) {
+        return;
+      }
+
       // The CSP tells us how long it wants us to wait; honour its number rather
-      // than our own, then let the voter try again.
-      if (voteError.code === ErrorCode.AUTH_COOLDOWN) {
-        cooldown.start(Math.max(1, Number(voteError.details.seconds) || 0) * 1000);
-      } else {
+      // than our own. Spent resends keep the button locked: asking again would
+      // only be refused again.
+      if (asksToWait(voteError.code)) {
+        cooldown.start(voteError.details.waitMs);
+      } else if (voteError.code !== ErrorCode.OTP_RESEND_LIMIT) {
         cooldown.release();
       }
 

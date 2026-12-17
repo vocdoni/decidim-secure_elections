@@ -4,6 +4,9 @@ import { createTwoFaForm } from "src/decidim/elections/vocdoni/voter/two_fa_form
 import { createOtpStep } from "src/decidim/elections/vocdoni/voter/otp_step";
 import { buildCredentialField } from "src/decidim/elections/vocdoni/voter/auth_fields";
 
+// Step-0 failures the voter can retry from the same form.
+const RETRYABLE_CODES = new Set([ErrorCode.AUTH_REJECTED, ErrorCode.NETWORK, ErrorCode.AUTH_COOLDOWN, ErrorCode.AUTH_RATE_LIMITED]);
+
 /**
  * Census authentication: ARCHITECTURE §3 steps 2 and 3, both the auth-only and the
  * two-factor variants.
@@ -205,11 +208,7 @@ export const createAuthStep = (ctx) => {
    */
   const reportAuthError = (error) => {
     const voteError = toVoteError(error, ErrorCode.AUTH_REJECTED);
-    const retryable = voteError.code === ErrorCode.AUTH_REJECTED ||
-      voteError.code === ErrorCode.NETWORK ||
-      voteError.code === ErrorCode.AUTH_COOLDOWN;
-
-    if (!retryable) {
+    if (!RETRYABLE_CODES.has(voteError.code)) {
       ui.showError(voteError);
 
       return;
@@ -268,7 +267,7 @@ export const createAuthStep = (ctx) => {
       });
 
       if (result.needsOtp) {
-        otp.open(result.channel);
+        otp.open(result.channel, result);
       } else {
         await afterAuth();
       }

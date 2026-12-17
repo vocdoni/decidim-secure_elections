@@ -1,4 +1,13 @@
-import { ApiErrorCode, VoteError, ErrorCode, apiErrorCode, toVoteError, toCooldownError } from "src/decidim/elections/vocdoni/voter/errors";
+import {
+  VoteError,
+  ErrorCode,
+  toVoteError,
+  toCooldownError,
+  toOtpError,
+  toRateLimitError,
+  toResendError,
+  resendWaitMsFrom
+} from "src/decidim/elections/vocdoni/voter/errors";
 import { contactBody, defaultChannel, requiresOtp } from "src/decidim/elections/vocdoni/voter/two_fa";
 
 /**
@@ -67,6 +76,18 @@ export const createAuthSession = ({ client, processId, twoFaFields }) => {
     return authToken;
   };
 
+  // Set once the CSP sends a `coolDownTime`: from then on, a send without one means no resend left.
+  let cspSendsWait = false;
+
+  // The wait a successful send reports: `noResend` when the CSP is known to omit it for that.
+  const sendWait = (response) => {
+    const waitMs = resendWaitMsFrom(response);
+
+    cspSendsWait = cspSendsWait || waitMs !== null;
+
+    return { waitMs, noResend: waitMs === null && cspSendsWait };
+  };
+
   /**
    * Drops every trace of the current identification. Called before a fresh
    * attempt so a retry can never reuse a half-authenticated token.
@@ -91,8 +112,8 @@ export const createAuthSession = ({ client, processId, twoFaFields }) => {
    *
    * @param {Object} fields - the census `authFields`, e.g. `{ memberNumber }`.
    * @param {Object} [twoFa] - `{ channel, contact }` for a 2FA census.
-   * @returns {Promise<{needsOtp: boolean, channel: string|null}>} where the
-   *   voter goes next.
+   * @returns {Promise<{needsOtp: boolean, channel: string|null, waitMs: number|null, noResend: boolean}>}
+   *   where the voter goes next, and the CSP's wait before the code can be sent again.
    */
   const authenticate = async (fields, twoFa = {}) => {
     // A stale token from an abandoned attempt must never survive a new one.
@@ -112,7 +133,7 @@ export const createAuthSession = ({ client, processId, twoFaFields }) => {
     try {
       response = await client.processes.authStep0(processId, body);
     } catch (error) {
-      throw toCooldownError(error) || toVoteError(error, ErrorCode.AUTH_REJECTED);
+      throw toCooldownError(error) || toRateLimitError(error) || toVoteError(error, ErrorCode.AUTH_REJECTED);
     }
 
     if (!response || !response.authToken) {
@@ -129,17 +150,20 @@ export const createAuthSession = ({ client, processId, twoFaFields }) => {
       ? twoFa.contact
       : null;
 
-    return { needsOtp, channel: chosen };
+    const wait = needsOtp
+      ? sendWait(response)
+      : { waitMs: null, noResend: false };
+
+    return { needsOtp, channel: chosen, ...wait };
   };
 
   /**
    * Step 2b — confirm the 2FA challenge. Only reached when the census declares
    * `twoFaFields`; auth-only censuses must never call this.
    *
-   * A wrong code comes back as HTTP 401 code 40001, "challenge code do not
-   * match", and leaves the token usable: it is classified `OTP_REJECTED` so the
-   * voter can simply type it again. Anything else means the session itself is
-   * gone and is classified `OTP_EXPIRED`, which sends them back to the start.
+   * A wrong code (40104, or 40001 on older backends) or one from an earlier,
+   * expired message (40107) leaves the token usable, so the voter types again; a
+   * locked or expired code, or anything else, sends them back to the start.
    *
    * @param {string} code - the one-time code the voter received.
    * @returns {Promise<void>} nothing; the stored token is verified in place.
@@ -151,10 +175,7 @@ export const createAuthSession = ({ client, processId, twoFaFields }) => {
     try {
       response = await client.processes.authStep1(processId, { authToken: token, authData: [code] });
     } catch (error) {
-      throw toCooldownError(error) ||
-        toVoteError(error, apiErrorCode(error) === ApiErrorCode.AUTH_REQUIRED
-          ? ErrorCode.OTP_REJECTED
-          : ErrorCode.OTP_EXPIRED);
+      throw toOtpError(error);
     }
 
     // The CSP verifies the token in place and echoes it back; it does not
@@ -176,7 +197,8 @@ export const createAuthSession = ({ client, processId, twoFaFields }) => {
    * kept. The token is unchanged, which means an in-flight older code stays
    * typable if the voter finds it first.
    *
-   * @returns {Promise<{channel: string}>} the channel the code went to.
+   * @returns {Promise<{channel: string, waitMs: number|null, noResend: boolean}>} the channel
+   *   the code went to, and the CSP's wait before it can be sent again.
    */
   const resendOtp = async () => {
     const token = requirePendingToken();
@@ -197,14 +219,14 @@ export const createAuthSession = ({ client, processId, twoFaFields }) => {
     try {
       response = await client.processes.resend(processId, { authToken: token, ...body });
     } catch (error) {
-      throw toCooldownError(error) || toVoteError(error, ErrorCode.OTP_RESEND_FAILED);
+      throw toResendError(error);
     }
 
     if (response && response.authToken) {
       authToken = response.authToken;
     }
 
-    return { channel };
+    return { channel, ...sendWait(response) };
   };
 
   return {

@@ -144,7 +144,7 @@ describe("submitting the identification form", () => {
   it("reports a cooldown inline, so the voter keeps what they typed", async () => {
     const { flow, ui } = build({ twoFaFields: ["email"] });
 
-    flow.authenticate.mockRejectedValue(new VoteError(ErrorCode.AUTH_COOLDOWN, { details: { seconds: 25 } }));
+    flow.authenticate.mockRejectedValue(new VoteError(ErrorCode.AUTH_COOLDOWN, { details: { waitMs: 25000 } }));
     fill("[data-auth-field='memberNumber']", "2001");
     fill("[data-twofa-field='email']", "carol@example.org");
     await submit("js-vocdoni-auth-form");

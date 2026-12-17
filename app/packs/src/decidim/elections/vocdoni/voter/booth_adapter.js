@@ -68,13 +68,15 @@ const createAdapter = () => {
 
     ctx.progress(i18n.status.authenticating);
     const channel = flow.twoFaChannels()[0] || null;
-    const { needsOtp } = await flow.authenticate(config.credentials, channel
+    const twoFa = channel
       ? { channel, contact: (config.contact || {})[channel] }
-      : {});
+      : {};
+    const { needsOtp, waitMs, noResend } = await flow.authenticate(config.credentials, twoFa);
 
     if (needsOtp) {
       ctx.progress("");
-      await runOtp(ctx, flow);
+      // The credentials come from Decidim, so starting again is one more step 0.
+      await runOtp(ctx, flow, { waitMs, noResend, restart: () => flow.authenticate(config.credentials, twoFa) });
     }
 
     return loaded;

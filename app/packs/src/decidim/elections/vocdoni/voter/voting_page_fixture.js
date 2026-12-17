@@ -248,15 +248,19 @@ export const buildReceipt = ({ questions = [], consumed = [] } = {}) => {
  * @param {Object} [options] - fixture options.
  * @param {string[]} [options.twoFaFields] - the census `twoFaFields`.
  * @param {boolean} [options.fakeTimers] - freeze time, for the cooldown tests.
+ * @param {number|null} [options.waitMs] - the CSP's wait step 0 answers with.
+ * @param {boolean} [options.noResend] - step 0 says the code cannot be sent again.
  * @returns {Promise<Object>} the voting page context.
  */
-export const openOtp = async ({ twoFaFields = ["email"], fakeTimers = false } = {}) => {
+export const openOtp = async ({ twoFaFields = ["email"], fakeTimers = false, waitMs = null, noResend = false } = {}) => {
   if (fakeTimers) {
     jest.useFakeTimers();
     jest.setSystemTime(new Date("2026-07-27T12:00:00Z"));
   }
 
   const ctx = build({ twoFaFields });
+
+  ctx.flow.authenticate.mockResolvedValue({ needsOtp: true, channel: twoFaFields[0], waitMs, noResend });
 
   fill("[data-auth-field='memberNumber']", "2001");
   fill(`[data-twofa-field='${twoFaFields[0]}']`, "carol@example.org");

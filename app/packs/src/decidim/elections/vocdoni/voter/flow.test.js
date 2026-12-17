@@ -83,7 +83,9 @@ describe("an auth-only census", () => {
 
     await expect(flow.authenticate({ memberNumber: "1001" })).resolves.toEqual({
       needsOtp: false,
-      channel: null
+      channel: null,
+      waitMs: null,
+      noResend: false
     });
 
     expect(mockProcesses.authStep0).toHaveBeenCalledWith(PROCESS_ID, { memberNumber: "1001" });
@@ -141,7 +143,9 @@ describe("a two-factor census", () => {
 
     await expect(flow.authenticate({ memberNumber: "2001" }, { contact: "carol@example.org" })).resolves.toEqual({
       needsOtp: true,
-      channel: "email"
+      channel: "email",
+      waitMs: null,
+      noResend: false
     });
 
     expect(mockProcesses.authStep0).toHaveBeenCalledWith(PROCESS_ID, {
@@ -158,7 +162,7 @@ describe("a two-factor census", () => {
     await expect(flow.authenticate({ memberNumber: "2001" }, {
       channel: "phone",
       contact: "+34600000000"
-    })).resolves.toEqual({ needsOtp: true, channel: "phone" });
+    })).resolves.toEqual({ needsOtp: true, channel: "phone", waitMs: null, noResend: false });
 
     expect(mockProcesses.authStep0).toHaveBeenCalledWith(PROCESS_ID, {
       memberNumber: "2001",
