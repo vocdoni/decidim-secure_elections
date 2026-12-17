@@ -59,14 +59,18 @@
     "title": "S'ha produït un error"
   },
   "errors": {
-    "auth_cooldown": "Massa intents. Espera %{seconds} segons i torna-ho a provar.",
+    "auth_cooldown": "Massa intents. Espera %{wait} i torna-ho a provar.",
+    "auth_rate_limited": "Massa intents. Torna-ho a provar d'aquí a %{wait}.",
     "auth_rejected": "No hem pogut verificar les teves dades. Comprova-les i torna a intentar-ho.",
     "ballot_unsupported": "Aquesta pregunta utilitza un format de papereta que aquesta pàgina no entén. Contacta els organitzadors.",
     "keys_unavailable": "Aquesta pregunta es manté xifrada fins al final i les claus de xifratge encara no s'han publicat. El teu vot no s'ha emès — torna-ho a provar d'aquí a uns minuts.",
     "network": "No hem pogut connectar amb la xarxa de votació. Comprova la connexió i torna a intentar-ho.",
     "otp_expired": "Aquest codi ja no és vàlid. Torna a identificar-te per obtenir-ne un de nou.",
-    "otp_rejected": "El codi no coincideix. Comprova'l i torna a introduir-lo, o demana'n un de nou.",
-    "otp_resend_failed": "No hem pogut enviar-te un codi nou. Espera un moment i torna a intentar-ho.",
+    "otp_locked": "Massa codis incorrectes. Torna a identificar-te per obtenir-ne un de nou.",
+    "otp_rejected": "El codi no és correcte. Revisa els dígits i torna a introduir-lo.",
+    "otp_resend_failed": "No hem pogut tornar-te a enviar el codi. Espera un moment i torna-ho a provar.",
+    "otp_resend_limit": "No podem tornar-te a enviar aquest codi. El que tens continua sent vàlid; per obtenir-ne un de nou, torna a començar.",
+    "otp_superseded": "Aquest codi és d'un missatge anterior i ha caducat. Fes servir el codi de l'últim.",
     "process_unavailable": "En aquest moment no s'ha pogut carregar aquesta elecció des de la xarxa de votació.",
     "relay_rejected": "La xarxa de votació ha rebutjat aquest vot. No s'ha comptat.",
     "relay_unconfirmed": "Hem perdut la connexió mentre s'enviava el teu vot. Pot ser que s'hagi comptat igualment — no votes de nou fins que ho hagis comprovat.",
@@ -85,12 +89,14 @@
     "hint": "Pots enganxar el codi directament des del missatge.",
     "label": "Codi d'un sol ús",
     "required": "Introdueix el codi que t'hem enviat.",
-    "resend": "Envia'm un codi nou",
-    "resend_ready": "Ja pots demanar un codi nou.",
-    "resend_wait": "Podràs demanar un codi nou en %{seconds} segons.",
-    "resent": "Un codi nou està en camí.",
+    "resend": "Torna'm a enviar el codi",
+    "resend_ready": "Ja pots tornar a demanar el codi.",
+    "resend_wait": "Podràs tornar-lo a demanar d'aquí a %{wait}.",
+    "resent": "T'hem tornat a enviar el codi.",
     "restart": "Tornar a començar",
     "restart_body": "Has posat l'adreça o el número equivocats?",
+    "restart_needed": "Aquest codi ja no és vàlid. Prem «Tornar a començar» per obtenir-ne un de nou.",
+    "restart_wait": "Tornar a començar d'aquí a %{wait}",
     "submit": "Confirmar",
     "title": "Confirma el codi que t'hem enviat"
   },
@@ -163,6 +169,20 @@
     "max_choices": "Tria com a màxim %{max} opcions.",
     "min_choices": "Tria com a mínim %{min} opcions.",
     "required": "Tria una opció per continuar."
+  },
+  "wait": {
+    "hours": {
+      "one": "1 hora",
+      "other": "%{count} hores"
+    },
+    "minutes": {
+      "one": "1 minut",
+      "other": "%{count} minuts"
+    },
+    "seconds": {
+      "one": "1 segon",
+      "other": "%{count} segons"
+    }
   },
   "fields": {
     "birthDate": "Data de naixement",
