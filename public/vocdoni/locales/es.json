@@ -59,14 +59,18 @@
     "title": "Algo ha ido mal"
   },
   "errors": {
-    "auth_cooldown": "Demasiados intentos. Espera %{seconds} segundos e inténtalo de nuevo.",
+    "auth_cooldown": "Demasiados intentos. Espera %{wait} e inténtalo de nuevo.",
+    "auth_rate_limited": "Demasiados intentos. Vuelve a intentarlo en %{wait}.",
     "auth_rejected": "No hemos podido verificar tus datos. Compruébalos e inténtalo de nuevo.",
     "ballot_unsupported": "Esta pregunta utiliza un formato de papeleta que esta página no entiende. Contacta con los organizadores.",
     "keys_unavailable": "Esta pregunta permanece cifrada hasta el final y las claves de cifrado aún no se han publicado. Tu voto no se ha emitido — inténtalo de nuevo en unos minutos.",
     "network": "No hemos podido conectar con la red de votación. Comprueba tu conexión e inténtalo de nuevo.",
     "otp_expired": "Este código ya no es válido. Vuelve a identificarte para obtener uno nuevo.",
-    "otp_rejected": "El código no coincide. Compruébalo e introdúcelo de nuevo, o solicita uno nuevo.",
-    "otp_resend_failed": "No hemos podido enviarte un código nuevo. Espera un momento e inténtalo de nuevo.",
+    "otp_locked": "Demasiados códigos incorrectos. Vuelve a identificarte para obtener uno nuevo.",
+    "otp_rejected": "El código no es correcto. Revisa los dígitos e introdúcelo de nuevo.",
+    "otp_resend_failed": "No hemos podido reenviarte el código. Espera un momento e inténtalo de nuevo.",
+    "otp_resend_limit": "No podemos volver a enviarte este código. El que tienes sigue sirviendo; para obtener uno nuevo, vuelve a empezar.",
+    "otp_superseded": "Ese código es de un mensaje anterior y ha caducado. Usa el código del último.",
     "process_unavailable": "En este momento no se ha podido cargar esta elección desde la red de votación.",
     "relay_rejected": "La red de votación ha rechazado este voto. No se ha contabilizado.",
     "relay_unconfirmed": "Hemos perdido la conexión mientras se enviaba tu voto. Es posible que se haya contabilizado igualmente — no votes de nuevo hasta que lo hayas comprobado.",
@@ -85,12 +89,14 @@
     "hint": "Puedes pegar el código directamente desde el mensaje.",
     "label": "Código de un solo uso",
     "required": "Introduce el código que te hemos enviado.",
-    "resend": "Envíame un código nuevo",
-    "resend_ready": "Ya puedes solicitar un código nuevo.",
-    "resend_wait": "Podrás solicitar un código nuevo en %{seconds} segundos.",
-    "resent": "Un código nuevo está en camino.",
+    "resend": "Reenvíame el código",
+    "resend_ready": "Ya puedes volver a pedir el código.",
+    "resend_wait": "Podrás volver a pedirlo en %{wait}.",
+    "resent": "Te hemos vuelto a enviar el código.",
     "restart": "Volver a empezar",
     "restart_body": "¿Has puesto la dirección o el número equivocados?",
+    "restart_needed": "Este código ya no sirve. Pulsa «Volver a empezar» para obtener uno nuevo.",
+    "restart_wait": "Volver a empezar en %{wait}",
     "submit": "Confirmar",
     "title": "Confirma el código que te hemos enviado"
   },
@@ -163,6 +169,20 @@
     "max_choices": "Elige como máximo %{max} opciones.",
     "min_choices": "Elige como mínimo %{min} opciones.",
     "required": "Elige una opción para continuar."
+  },
+  "wait": {
+    "hours": {
+      "one": "1 hora",
+      "other": "%{count} horas"
+    },
+    "minutes": {
+      "one": "1 minuto",
+      "other": "%{count} minutos"
+    },
+    "seconds": {
+      "one": "1 segundo",
+      "other": "%{count} segundos"
+    }
   },
   "fields": {
     "birthDate": "Fecha de nacimiento",
