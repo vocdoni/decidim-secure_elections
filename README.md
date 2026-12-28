@@ -69,7 +69,7 @@ bin/rails db:migrate
 Copy `.env.example` from this repository and fill in the three required values:
 
 ```bash
-VOCDONI_API_URL=https://saas-api.vocdoni.net
+VOCDONI_API_URL=https://api.vocdoni.io
 VOCDONI_API_KEY=vsk_…
 VOCDONI_ORG_ADDRESS=0x…
 ```
@@ -109,7 +109,7 @@ jobs forever. `decidim_elections_vocdoni:doctor` catches this on Sidekiq.
 
 | Setting | ENV var | Required | Purpose |
 |---|---|---|---|
-| `api_url` | `VOCDONI_API_URL` | yes | Vocdoni SaaS base URL. Production `https://saas-api.vocdoni.net`; staging `https://saas-api-stg.vocdoni.net`; development `https://saas-api-dev.vocdoni.net`. |
+| `api_url` | `VOCDONI_API_URL` | yes | Vocdoni SaaS base URL. Production `https://api.vocdoni.io`; testing `https://api-try.vocdoni.io`; staging `https://saas-api-stg.vocdoni.net`; development `https://saas-api-dev.vocdoni.net`. |
 | `api_key` | `VOCDONI_API_KEY` (or credential `vocdoni.api_key`) | yes | Integrator API key. Server-side only. |
 | `org_address` | `VOCDONI_ORG_ADDRESS` | yes | Address of the managed organization the processes belong to. |
 | `explorer_url` | `VOCDONI_EXPLORER_URL` | no | Explorer for receipt checks and the per-question election links. Derived from `api_url` so the two cannot disagree. Set it only for a self-hosted network. |
@@ -122,7 +122,7 @@ An initializer works too:
 ```ruby
 # config/initializers/vocdoni.rb
 Decidim::Elections::Vocdoni.configure do |config|
-  config.api_url = "https://saas-api.vocdoni.net"
+  config.api_url = "https://api.vocdoni.io"
   config.org_address = "0x…"
 end
 ```

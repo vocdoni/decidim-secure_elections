@@ -90,7 +90,10 @@ module Decidim
         # with each. The static voting page under `public/vocdoni/` trusts the
         # same bases through its own `API_HOSTS`; this table adds the explorer.
         NETWORKS = {
+          "https://api.vocdoni.io" => "https://explorer.vote",
+          "https://api-try.vocdoni.io" => "https://try.explorer.vote",
           "https://saas-api.vocdoni.net" => "https://explorer.vote",
+          "https://saas-api-lts.vocdoni.net" => "https://explorer.vote",
           "https://saas-api-stg.vocdoni.net" => "https://stg.explorer.vote",
           "https://saas-api-dev.vocdoni.net" => "https://dev.explorer.vote",
           "https://saas-api-try.vocdoni.net" => "https://try.explorer.vote"
@@ -113,7 +116,10 @@ module Decidim
         # The Vocdoni platform where the integrator behind `api_key` manages
         # its wallet, for each SaaS base that has one.
         PLATFORMS = {
+          "https://api.vocdoni.io" => "https://platform.vocdoni.io",
+          "https://api-try.vocdoni.io" => "https://try.vocdoni.io/integrators",
           "https://saas-api.vocdoni.net" => "https://platform.vocdoni.io",
+          "https://saas-api-lts.vocdoni.net" => "https://platform.vocdoni.io",
           "https://saas-api-stg.vocdoni.net" => "https://platform-stg.vocdoni.io",
           "https://saas-api-dev.vocdoni.net" => "https://app-dev.vocdoni.io/integrators",
           "https://saas-api-try.vocdoni.net" => "https://try.vocdoni.io/integrators"
