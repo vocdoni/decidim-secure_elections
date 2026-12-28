@@ -63,7 +63,7 @@ body:
     attributes:
       label: Vocdoni API the instance is configured against
       description: The host only, never the key.
-      placeholder: "saas-api.vocdoni.net"
+      placeholder: "api.vocdoni.io"
 
   - type: textarea
     id: logs

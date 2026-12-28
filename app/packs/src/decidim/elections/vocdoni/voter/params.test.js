@@ -48,6 +48,9 @@ describe("the API base URL", () => {
   it("falls back to the known bases when it has no origin of its own", () => {
     expect(sanitizeApiUrl("https://saas-api-stg.vocdoni.net")).toBe("https://saas-api-stg.vocdoni.net");
     expect(sanitizeApiUrl("https://saas-api-try.vocdoni.net")).toBe("https://saas-api-try.vocdoni.net");
+    expect(sanitizeApiUrl("https://api.vocdoni.io")).toBe("https://api.vocdoni.io");
+    expect(sanitizeApiUrl("https://api-try.vocdoni.io")).toBe("https://api-try.vocdoni.io");
+    expect(sanitizeApiUrl("https://api.vocdoni.io.attacker.example")).toBeNull();
     expect(sanitizeApiUrl("https://decidim.example.org/api")).toBeNull();
   });
 });
