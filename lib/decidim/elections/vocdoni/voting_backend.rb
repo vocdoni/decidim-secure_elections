@@ -55,11 +55,6 @@ module Decidim
         def self.booth_config(election, voter_uid:)
           process = election.vocdoni_process
           subject = VoterCredential.subject_for(election, voter_uid)
-          email = CensusMember.email(subject)
-          two_fa_fields = process.metadata.to_h.dig("settings", "twofa_fields").to_a
-          phone = CensusMember.phone(subject) if two_fa_fields.include?("phone")
-          # The channel the adapter uses: email first, for elections saved with both.
-          channel = %w(email phone).find { |field| two_fa_fields.include?(field) }
           meta = process.questions_metadata.index_by { |row| row["decidim_question_id"].to_i }
           ready = process.published? && process.vocdoni_process_id.present?
 
@@ -70,7 +65,7 @@ module Decidim
             explorerUrl: Vocdoni.explorer_url,
             castNotificationUrl: Decidim::EngineRouter.main_proxy(election.component).election_vocdoni_cast_notification_path(election),
             credentials: { memberNumber: VoterCredential.for(election, subject) },
-            contact: { email:, phone:, channel:, masked: channel == "phone" ? mask_phone(phone) : mask(email) }.compact,
+            contact: booth_contact(process, subject),
             questions: booth_questions(election).map do |question|
               row = meta[question.id] || {}
               {
@@ -88,6 +83,17 @@ module Decidim
           }
           config.merge!(per_question_config(election)) if election.per_question?
           config
+        end
+
+        # Where the one-time code goes. `channel` is the one the adapter uses: email
+        # first, for elections saved with both.
+        def self.booth_contact(process, subject)
+          fields = process.metadata.to_h.dig("settings", "twofa_fields").to_a
+          email = CensusMember.email(subject)
+          phone = CensusMember.phone(subject) if fields.include?("phone")
+          channel = %w(email phone).find { |field| fields.include?(field) }
+
+          { email:, phone:, channel:, masked: channel == "phone" ? mask_phone(phone) : mask(email) }.compact
         end
 
         # A per-question booth only offers the questions the admin has opened
