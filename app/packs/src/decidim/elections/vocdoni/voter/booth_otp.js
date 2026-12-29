@@ -130,7 +130,7 @@ export const runOtp = (ctx, flow, { waitMs = null, noResend = false, restart = n
       if (asksToWait(error.code)) {
         countdown(error.details.waitMs);
       } else if (error.code === ErrorCode.OTP_RESEND_LIMIT) {
-        // Unlike the voting page, the booth has no other way to a new code.
+        // The voter has no other way to a new code.
         outOfResends();
       } else if (needsNewCode(error.code)) {
         deadCode();

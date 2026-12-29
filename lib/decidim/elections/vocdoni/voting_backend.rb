@@ -26,17 +26,11 @@ module Decidim
           Decidim::Elections.respond_to?(:voting_backends)
         end
 
-        # Rollback switch: VOCDONI_INTEGRATED_BOOTH=false restores the static booth.
-        def self.enabled?
-          available? && ENV.fetch("VOCDONI_INTEGRATED_BOOTH", "true") != "false"
-        end
-
-        def self.active_for?(election)
-          enabled? && election.voting_backend.name == :vocdoni
-        end
-
         def self.register!
-          return unless available?
+          unless available?
+            raise ConfigurationError, "this Decidim has no voting backend registry (Decidim::Elections.voting_backends), " \
+                                      "so a Vocdoni election would be voted, and stored, in Decidim itself"
+          end
           return if Decidim::Elections.voting_backends.find(:vocdoni)
 
           Decidim::Elections.voting_backends.register(:vocdoni) do |manifest|
@@ -49,7 +43,7 @@ module Decidim
             # Results stay hidden until the admin publishes them.
             manifest.live_tally = false
 
-            manifest.applies_to { |election| enabled? && election.vocdoni_process.present? }
+            manifest.applies_to { |election| election.vocdoni_process.present? }
             manifest.booth_config { |election, voter_uid:, **| booth_config(election, voter_uid:) }
             manifest.csp_directives { |_election| { "connect-src" => [Vocdoni.api_url.to_s.sub(%r{/+\z}, "")] } }
           end

@@ -1,5 +1,5 @@
 /**
- * Waits as the voter reads them, from the `wait` strings of the voting page's i18n.
+ * Waits as the voter reads them, from the `wait` strings of the booth's i18n.
  */
 
 // Largest unit first: a wait reads in hours from one hour up, in minutes from one minute up.

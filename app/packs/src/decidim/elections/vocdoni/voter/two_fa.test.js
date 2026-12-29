@@ -20,7 +20,7 @@ describe("channelsFor", () => {
     expect(channelsFor("email")).toEqual([]);
   });
 
-  it("drops a channel the voting page cannot deliver, instead of showing an empty field", () => {
+  it("drops a channel the booth cannot deliver, instead of showing an empty field", () => {
     expect(channelsFor(["email", "telegram"])).toEqual(["email"]);
     expect(channelsFor(["totp"])).toEqual([]);
   });

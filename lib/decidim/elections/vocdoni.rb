@@ -87,8 +87,7 @@ module Decidim
         end
 
         # The Vocdoni SaaS bases this module knows, and the explorer that goes
-        # with each. The static voting page under `public/vocdoni/` trusts the
-        # same bases through its own `API_HOSTS`; this table adds the explorer.
+        # with each.
         NETWORKS = {
           "https://api.vocdoni.io" => "https://explorer.vote",
           "https://api-try.vocdoni.io" => "https://try.explorer.vote",

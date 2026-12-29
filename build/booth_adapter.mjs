@@ -3,13 +3,24 @@
  * into `public/vocdoni/booth-adapter.js`, a same-origin IIFE bundle with the
  * `@vocdoni/*` packages compiled in.
  *
- *   node build/booth_adapter.mjs
+ *   npm run build:booth
  */
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs/promises";
 import path from "node:path";
 import esbuild from "esbuild";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// The `@noble/curves` override in `package.json` must be what is installed: a bundle
+// built with another version signs votes that do not verify.
+const { overrides } = createRequire(import.meta.url)(path.join(root, "package.json"));
+const installed = JSON.parse(await fs.readFile(path.join(root, "node_modules/@noble/curves/package.json"), "utf8"));
+
+if (installed.version !== overrides["@noble/curves"]) {
+  throw new Error(`@noble/curves is ${installed.version}, expected the pinned ${overrides["@noble/curves"]}. Run npm install.`);
+}
 
 await esbuild.build({
   entryPoints: [path.join(root, "app/packs/src/decidim/elections/vocdoni/voter/booth_adapter.js")],
