@@ -1,7 +1,7 @@
 /**
  * The census two-factor contract, in one place.
  *
- * `census.twoFaFields` (ARCHITECTURE §4c) is the *only* thing the voting page may branch
+ * `census.twoFaFields` (ARCHITECTURE §4c) is the *only* thing the booth may branch
  * on to decide whether a one-time code is required:
  *
  *   []                 auth-only  - `authStep0` returns an already-verified token
@@ -27,7 +27,7 @@ export const CHANNELS = ["email", "phone"];
 
 /**
  * The delivery channels this census actually offers, in a stable order and
- * without anything the voting page cannot render.
+ * without anything the booth cannot render.
  *
  * @param {string[]} twoFaFields - `census.twoFaFields` from the process read.
  * @returns {string[]} the supported channels, `[]` for an auth-only census.
@@ -73,7 +73,7 @@ export const defaultChannel = (twoFaFields) => {
 
 /**
  * The `resend` / `authStep0` body fragment carrying the contact value.
- * `resend` fails with "invalid user email" when it is missing, so the voting page
+ * `resend` fails with "invalid user email" when it is missing, so the booth
  * always sends it explicitly rather than relying on the CSP remembering.
  *
  * @param {string} channel - `email` or `phone`.

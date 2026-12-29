@@ -21,7 +21,7 @@ import { channelsFor, offersChannelChoice, requiresOtp } from "src/decidim/elect
  *   jobs.waitFor            - job.result.voteID, the nullifier
  *
  * This module is deliberately DOM-free and returns plain data, so the flow can
- * be reasoned about (and tested) without a voting page around it.
+ * be reasoned about (and tested) without a booth around it.
  *
  * Secrets — the auth token, the one-time code and every ephemeral key — live in
  * closure variables that nothing outside this factory can reach. They are never

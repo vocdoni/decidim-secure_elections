@@ -2,8 +2,8 @@
 
 An optional security layer for the upstream [`decidim-elections`](https://github.com/decidim/decidim/tree/develop/decidim-elections)
 module: sends ballots to the [Vocdoni](https://vocdoni.io) voting network
-instead of storing them in the Decidim database, and hands voters to a static
-in-browser voting page that talks to Vocdoni directly.
+instead of storing them in the Decidim database, and voters cast them from
+Decidim's own booth, whose browser side talks to Vocdoni directly.
 
 The gem is hosted at
 [vocdoni/decidim-secure_elections](https://github.com/vocdoni/decidim-secure_elections);
@@ -27,9 +27,8 @@ opt-in signal; upstream's own tables and models are not touched.
   resulting Vocdoni ids back onto the sidecar. Publishing in Decidim only
   schedules that push; the census is registered as it is when voting starts,
   so participants who join it later cannot vote.
-- **On the voter side**, upstream's `Decidim::Elections::VotesController` is
-  hijacked for Vocdoni-backed elections: the voter is handed to the static
-  voting page served from `public/vocdoni/vote.html`, which does census
+- **On the voter side**, Decidim's booth runs this gem's `vocdoni` voting
+  backend: the adapter in `public/vocdoni/booth-adapter.js` does census
   authentication, ballot encoding and vote relay in the browser against the
   Vocdoni API.
 
@@ -138,13 +137,12 @@ falling back to a test chain.
 | Gem name | `decidim-elections-vocdoni` |
 | Repository | `vocdoni/decidim-secure_elections` |
 | Sidecar table | `decidim_vocdoni_processes` |
-| Static voting page | `public/vocdoni/vote.html` (served by middleware) |
+| Booth adapter | `public/vocdoni/booth-adapter.js` (served by middleware) |
 | Background jobs | `PublishElectionJob`, `SyncProcessJob` (queue `:vocdoni`) |
 
-The static voting page is a committed build artefact under `public/vocdoni/`.
-Rebuild it with `npm run build:vote` and commit the result whenever anything
-under `app/packs/src/decidim/elections/vocdoni/voter/` or the voting-page
-strings in `config/locales/` change.
+The booth adapter is a committed build artefact. Rebuild it with
+`npm run build:booth` and commit the result whenever anything under
+`app/packs/src/decidim/elections/vocdoni/voter/` changes.
 
 ## Architecture
 

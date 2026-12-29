@@ -230,9 +230,7 @@ the metadata of a participant's granted authorization).
 
 Consequences of the credential:
 
-- Only the integrated booth can authenticate voters. `VOCDONI_INTEGRATED_BOOTH=false`
-  falls back to the static voting page (`public/vocdoni/vote.html`), where voters type
-  their `memberNumber`; nobody knows their credential, so nobody can log in there.
+- Only Decidim's booth can authenticate voters: nobody knows their own credential.
 - An election published under an earlier credential scheme has members whose
   `memberNumber` the booth no longer hands out. Republish it to push the current
   credentials.
@@ -306,7 +304,7 @@ assumption drawn from the SDK documentation.
 
 1. **`authStep0` needs the contact value as well as the credentials.** Credentials
    alone fail with `400 / 40005` — *"no contact information provided (email or
-   phone)"*. So the voting page's auth form must also collect the channel value:
+   phone)"*. So the booth must also send the channel value:
    `authStep0(pid, { memberNumber: "2001", email: "carol@example.org" })`.
    `["email"]` → ask email; `["phone"]` → ask phone; `["email","phone"]` → let the
    voter choose a channel, then ask for that one value.
@@ -331,7 +329,7 @@ assumption drawn from the SDK documentation.
    election. Upstream migrations touch upstream's tables, this migration touches ours,
    and both can advance independently.
 2. **Question type is per question, not per process.** Each question is its own
-   Vochain election and the voting page encodes a ballot per question, so the type
+   Vochain election and the booth encodes a ballot per question, so the type
    belongs to the question.
 3. **A vote is never linked to a voter.** The census authenticates against the CSP,
    which returns a blind signature; the ballot is then cast with an ephemeral key

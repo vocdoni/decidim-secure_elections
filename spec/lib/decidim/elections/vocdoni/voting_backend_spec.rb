@@ -13,75 +13,13 @@ module Decidim
           end
         end
 
-        describe ".enabled?" do
-          context "when VOCDONI_INTEGRATED_BOOTH is not set" do
-            it "returns true" do
-              with_env("VOCDONI_INTEGRATED_BOOTH" => nil) do
-                expect(described_class.enabled?).to be(true)
-              end
-            end
-          end
-
-          context "when VOCDONI_INTEGRATED_BOOTH=true" do
-            it "returns true" do
-              with_env("VOCDONI_INTEGRATED_BOOTH" => "true") do
-                expect(described_class.enabled?).to be(true)
-              end
-            end
-          end
-
-          context "when VOCDONI_INTEGRATED_BOOTH=false" do
-            it "returns false (rollback switch)" do
-              with_env("VOCDONI_INTEGRATED_BOOTH" => "false") do
-                expect(described_class.enabled?).to be(false)
-              end
-            end
-          end
-        end
-
-        describe ".active_for?" do
-          let(:election) { build(:election) }
-
-          context "when the integrated booth is enabled and the election uses the :vocdoni backend" do
-            before do
-              allow(described_class).to receive(:enabled?).and_return(true)
-              vocdoni_manifest = instance_double(
-                Decidim::Elections::VotingBackendManifest,
-                name: :vocdoni
-              )
-              allow(election).to receive(:voting_backend).and_return(vocdoni_manifest)
-            end
-
-            it "returns true" do
-              expect(described_class.active_for?(election)).to be(true)
-            end
-          end
-
-          context "when the integrated booth is disabled" do
-            before { allow(described_class).to receive(:enabled?).and_return(false) }
-
-            it "returns false regardless of backend" do
-              expect(described_class.active_for?(election)).to be(false)
-            end
-          end
-
-          context "when the election uses a different backend" do
-            before do
-              allow(described_class).to receive(:enabled?).and_return(true)
-              other_manifest = instance_double(
-                Decidim::Elections::VotingBackendManifest,
-                name: :decidim
-              )
-              allow(election).to receive(:voting_backend).and_return(other_manifest)
-            end
-
-            it "returns false" do
-              expect(described_class.active_for?(election)).to be(false)
-            end
-          end
-        end
-
         describe ".register!" do
+          it "refuses a Decidim without the registry, whose own ballot would take the votes" do
+            allow(described_class).to receive(:available?).and_return(false)
+
+            expect { described_class.register! }.to raise_error(ConfigurationError, /voting backend registry/)
+          end
+
           it "registers the :vocdoni backend in the upstream registry" do
             # Already registered by the engine initializer; ensure it is there.
             manifest = Decidim::Elections.voting_backends.find(:vocdoni)
@@ -263,13 +201,4 @@ module Decidim
       end
     end
   end
-end
-
-# Helper to set environment variables for the duration of a block.
-def with_env(vars)
-  old = vars.to_h { |k, _| [k, ENV.fetch(k, nil)] }
-  vars.each { |k, v| v.nil? ? ENV.delete(k) : (ENV[k] = v) }
-  yield
-ensure
-  old.each { |k, v| v.nil? ? ENV.delete(k) : (ENV[k] = v) }
 end
