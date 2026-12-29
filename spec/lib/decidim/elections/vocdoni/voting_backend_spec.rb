@@ -161,7 +161,7 @@ module Decidim
 
             expect(config[:credentials]).to eq(memberNumber: VoterCredential.for(election, user))
             expect(config[:credentials][:memberNumber]).not_to eq(user.id.to_s)
-            expect(config[:contact]).to eq(email: "ada@example.org", masked: "a•••@example.org")
+            expect(config[:contact]).to eq(email: "ada@example.org", channel: "email", masked: "a•••@example.org")
           end
 
           it "matches the member the publish job builds for the same voter" do
@@ -186,8 +186,16 @@ module Decidim
               config = config_for(voter.to_global_id.to_s)
 
               expect(config[:credentials]).to eq(memberNumber: VoterCredential.for(election, voter))
-              expect(config[:contact]).to eq(email: "bob@example.org", phone: "600000002", masked: "b•••@example.org")
+              expect(config[:contact]).to eq(email: "bob@example.org", phone: "600000002", channel: "email", masked: "b•••@example.org")
               expect(config.to_json).not_to include("S3CRET")
+            end
+
+            context "when the code goes by SMS" do
+              let(:two_fa_fields) { %w(phone) }
+
+              it "names the phone as the contact, not the email" do
+                expect(config_for(voter.to_global_id.to_s)[:contact]).to include(channel: "phone", masked: "•••02")
+              end
             end
 
             it "matches the member the publish job builds for the same row" do

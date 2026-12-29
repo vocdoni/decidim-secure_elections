@@ -69,6 +69,14 @@ module Decidim
             expect(html.at_css("#js-security-choice [data-security-good-to-know]").text).to include("Good to know:")
           end
 
+          it "refuses both code channels and says why" do
+            put(security_path, params: { security: { enable_vocdoni: "true", email: "1", sms: "1" } }, headers:)
+
+            expect(response).to have_http_status(:unprocessable_content)
+            expect(html.at_css("#js-security-two-factor").text).to include("not both")
+            expect(sidecar).to be_nil
+          end
+
           it "renders the one-time code block hidden and disabled for a simple vote" do
             block = html.at_css(".vocdoni-security__card fieldset#js-security-two-factor")
 
