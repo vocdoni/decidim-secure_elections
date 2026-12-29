@@ -18,7 +18,8 @@ module Decidim
             allow(described_class).to receive(:available?).and_return(false)
 
             expect { described_class.register! }.to raise_error(ConfigurationError, /voting backend registry/)
-  
+          end
+
           it "registers the :vocdoni backend in the upstream registry" do
             # Already registered by the engine initializer; ensure it is there.
             manifest = Decidim::Elections.voting_backends.find(:vocdoni)
