@@ -67,7 +67,8 @@ en:
                 sms:
                   label: "SMS code"
                   help: "The code goes by text message, so every voter needs a phone number registered with the voting service."
-                both_note: "If both are on, each voter chooses how to receive the code."
+                one_channel_note: "Choose one: the code goes either by email or by SMS."
+                one_channel: "Choose either the email code or the SMS code, not both."
               # One sentence per level (`SecurityForm::LEVELS`), shown on the
               # Dashboard card ("Your security configuration").
               summary:

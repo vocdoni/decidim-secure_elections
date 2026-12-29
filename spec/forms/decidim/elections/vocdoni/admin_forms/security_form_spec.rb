@@ -101,8 +101,17 @@ module Decidim
             context "when both codes are chosen" do
               let(:params) { { enable_vocdoni: "true", email: "1", sms: "1" } }
 
-              it "lets the voter pick" do
-                expect(form.two_fa_fields).to eq(%w(email phone))
+              it "is refused" do
+                expect(form).not_to be_valid
+                expect(form.errors[:sms]).to be_present
+              end
+            end
+
+            context "when both codes are sent with the simple vote" do
+              let(:params) { { enable_vocdoni: "false", email: "1", sms: "1" } }
+
+              it "is valid, as no code is used" do
+                expect(form).to be_valid
               end
             end
           end

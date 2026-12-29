@@ -306,8 +306,8 @@ assumption drawn from the SDK documentation.
    alone fail with `400 / 40005` — *"no contact information provided (email or
    phone)"*. So the booth must also send the channel value:
    `authStep0(pid, { memberNumber: "2001", email: "carol@example.org" })`.
-   `["email"]` → ask email; `["phone"]` → ask phone; `["email","phone"]` → let the
-   voter choose a channel, then ask for that one value.
+   `["email"]` → ask email; `["phone"]` → ask phone; `["email","phone"]` →
+   either one. The Security tab only saves one channel; the booth uses email if both are set.
 2. **`check()` succeeds *before* the OTP.** A pending token still returns
    `belongsToProcess: true` and `canVote: true`. `check()` is therefore **not** an
    authentication gate — branch on `census.twoFaFields` from the public process
